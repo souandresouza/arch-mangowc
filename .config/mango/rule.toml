@@ -1,0 +1,80 @@
+# Regras de janela — adaptado de cadrocspace/.config/mango/rule.toml
+# Sintaxe do mango 0.19.7: window_rule, app_id e is_floating.
+# Sem regras de monitor específicas (eDP-1/HDMI-A-1) nem apps ausentes.
+
+[[rule.window_rule]]
+force_fake_maximize = 1
+app_id = "org.telegram.desktop"
+
+[[rule.window_rule]]
+is_floating = 1
+title = "^Satty"
+
+[[rule.window_rule]]
+is_floating = 1
+app_id = "blueman-manager"
+
+[[rule.window_rule]]
+is_floating = 1
+app_id = "localsend"
+
+[[rule.window_rule]]
+is_floating = 1
+app_id = "nmtui"
+
+[[rule.window_rule]]
+is_floating = 1
+app_id = "pavucontrol"
+
+# [[rule.window_rule]]
+# is_floating = 1
+# app_id = "thunar"
+
+# Layout por tag (vale para as 9 tags de cada monitor)
+# 1-3: tile | 4-6: dwindle | 7-9: monocle
+[[rule.tag_rule]]
+id = 1
+layout_name = "tile"
+
+[[rule.tag_rule]]
+id = 2
+layout_name = "tile"
+
+[[rule.tag_rule]]
+id = 3
+layout_name = "tile"
+
+[[rule.tag_rule]]
+id = 4
+layout_name = "dwindle"
+
+[[rule.tag_rule]]
+id = 5
+layout_name = "dwindle"
+
+[[rule.tag_rule]]
+id = 6
+layout_name = "dwindle"
+
+[[rule.tag_rule]]
+id = 7
+layout_name = "monocle"
+
+[[rule.tag_rule]]
+id = 8
+layout_name = "monocle"
+
+[[rule.tag_rule]]
+id = 9
+layout_name = "monocle"
+
+# layer rules (mango 0.19.7)
+[[rule.layer_rule]]
+no_blur = 1
+no_animation = 1
+layer_name = "selection"
+
+[[rule.layer_rule]]
+no_blur = 1
+no_animation = 1
+layer_name = "launcher"
