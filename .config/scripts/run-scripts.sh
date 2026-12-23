@@ -72,7 +72,7 @@ run_color() {
     "$script" || echo "run-scripts: aviso: ${name}-colors.sh falhou" >&2
 }
 
-for app in cava cadroc fastfetch fuzzel kitty niri swaylock waybar zathura; do
+for app in cava cadroc fastfetch fuzzel kitty swaylock waybar zathura; do
     run_color "$app"
 done
 

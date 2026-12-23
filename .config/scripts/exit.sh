@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menu de saída/bloqueio. Funciona em niri, Hyprland e Sway.
+# Menu de saída/bloqueio. Funciona em MangoWC, niri, Hyprland e Sway.
 
 set -euo pipefail
 
@@ -27,7 +27,10 @@ if [[ -n ${sel_option:-} ]]; then
                 ;;
             "Sair")
                 # Encerra o compositor atual de forma limpa.
-                if [[ -n ${NIRI_SOCKET:-} ]] || pgrep -x niri >/dev/null 2>&1; then
+                if pgrep -x mango >/dev/null 2>&1; then
+                    # MangoWC: sem comando quit dedicado no mmsg; usa término da sessão.
+                    loginctl terminate-session "${XDG_SESSION_ID:-}"
+                elif [[ -n ${NIRI_SOCKET:-} ]] || pgrep -x niri >/dev/null 2>&1; then
                     niri msg action quit --skip-confirmation
                 elif [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
                     hyprctl dispatch exit
