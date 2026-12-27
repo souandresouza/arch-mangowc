@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
-# Menu de saída/bloqueio (MangoWC / Wayland).
+# Menu de saída/bloqueio via fuzzel (Wayland).
 
 set -euo pipefail
 
 lock_cmd="$HOME/.config/scripts/lock.sh"
 
-# Opções do fuzzel (versão >= 1.11)
-conf="--dmenu --match-mode=exact --launch-prefix=<not set>"
-options=("🔒\tBloquear\n" "⏸\tSuspender\n" "⏏\tSair\n" "🔄\tReiniciar\n" "⏻\tDesligar")
+# Opções do fuzzel em modo dmenu
+conf=(-d --no-sort --match-mode=exact)
+options="🔒  Bloquear
+⏸  Suspender
+⏏  Sair
+🔄  Reiniciar
+⏻  Desligar"
 
-sel_option=$(echo -e "${options[@]}" | fuzzel $conf --lines=5 --prompt "Seleciona uma opção:  ")
+sel_option=$(printf '%s\n' "$options" | fuzzel "${conf[@]}" -l 5 -p "Seleciona uma opção:" || true)
 
 if [[ -n ${sel_option:-} ]]; then
     action=$(echo "$sel_option" | awk '{print $NF}')
 
-    confirm=$(echo -e "Não - cancelar\nSim - confirmar" | \
-        fuzzel $conf --lines=2 --prompt "Confirmar $action ?  " | awk '{print $1}')
+    confirm=$(printf '%s\n' "Não - cancelar" "Sim - confirmar" | \
+        fuzzel "${conf[@]}" -l 2 -p "Confirmar $action ?" || true)
+    confirm=$(echo "$confirm" | awk '{print $1}')
 
     if [[ ${confirm:-} == "Sim" ]]; then
         case $action in
@@ -23,14 +28,12 @@ if [[ -n ${sel_option:-} ]]; then
                 "$lock_cmd"
                 ;;
             "Suspender")
-                systemctl suspend
+                loginctl suspend
                 ;;
             "Sair")
-                # Encerra o compositor/sessão atual de forma limpa.
-                if pgrep -x mango >/dev/null 2>&1; then
-                    loginctl terminate-session "${XDG_SESSION_ID:-}"
-                elif [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
-                    hyprctl dispatch exit
+                # Encerra o compositor atual de forma limpa.
+                if command -v mmsg >/dev/null 2>&1 && pgrep -x mango >/dev/null 2>&1; then
+                    mmsg dispatch quit
                 elif [[ -n ${SWAYSOCK:-} ]]; then
                     swaymsg exit
                 else
@@ -38,10 +41,10 @@ if [[ -n ${sel_option:-} ]]; then
                 fi
                 ;;
             "Reiniciar")
-                systemctl reboot
+                loginctl reboot
                 ;;
             "Desligar")
-                systemctl poweroff
+                loginctl poweroff
                 ;;
         esac
     fi

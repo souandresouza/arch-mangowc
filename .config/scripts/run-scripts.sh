@@ -8,7 +8,7 @@
 #   run-scripts.sh <imagem>     # gera a paleta a partir da imagem
 #   PALETTE_TOOL=wal run-scripts.sh ...
 #
-# A paleta é gravada em ~/.cache/wal (ruwall ou pywal). Depois, cada script em
+# A paleta é gravada em ~/.cache/wal pelo pywal. Depois, cada script em
 # colors/ reescreve o tema do app correspondente e recarrega o app quando
 # necessário.
 
@@ -33,27 +33,16 @@ if [[ ! -f "$WALLPAPER" ]]; then
     exit 1
 fi
 
-# Ferramenta de paleta: pywal por padrão (compatível/estável neste ambiente).
-# Para testar o ruwall (drop-in compatível com pywal): PALETTE_TOOL=ruwall run-scripts.sh ...
+# Ferramenta de paleta: pywal por padrão; PALETTE_TOOL permite sobrescrever.
 PALETTE_TOOL="${PALETTE_TOOL:-wal}"
-resolve_palette() {
-    local tool="$1"
-    if command -v "$tool" >/dev/null 2>&1; then
-        command -v "$tool"
-        return 0
-    fi
-    if [[ -x "$HOME/.local/bin/$tool" ]]; then
-        printf '%s
-' "$HOME/.local/bin/$tool"
-        return 0
-    fi
-    return 1
-}
 
-PALETTE="$(resolve_palette "$PALETTE_TOOL" || true)"
-if [[ -z "$PALETTE" ]]; then
+if command -v "$PALETTE_TOOL" >/dev/null 2>&1; then
+    PALETTE="$(command -v "$PALETTE_TOOL")"
+elif [[ -x "$HOME/.local/bin/$PALETTE_TOOL" ]]; then
+    PALETTE="$HOME/.local/bin/$PALETTE_TOOL"
+else
     echo "run-scripts: $PALETTE_TOOL não encontrado" >&2
-    echo "  instale o pywal (pacote python-pywal) ou o ruwall, ou defina PALETTE_TOOL" >&2
+    echo "  instale o pywal (pacote python-pywal) ou defina PALETTE_TOOL" >&2
     exit 1
 fi
 
@@ -72,7 +61,13 @@ run_color() {
     "$script" || echo "run-scripts: aviso: ${name}-colors.sh falhou" >&2
 }
 
-for app in cava cadroc fastfetch fuzzel kitty swaylock waybar zathura; do
+apps=(cava cadroc sddm fastfetch fuzzel kitty mango swaylock waybar zathura telegram)
+
+# Alguns renderizadores aproveitam o wallpaper atual (ex.: sddm-colors.sh
+# sugere o fundo da tela de login).
+export CADROC_WALLPAPER="$WALLPAPER"
+
+for app in "${apps[@]}"; do
     run_color "$app"
 done
 
@@ -82,9 +77,6 @@ if [[ -f "$HOME/.config/qBittorrent/themes/pywal/stylesheet.qss.tpl" ]]; then
 fi
 if command -v makoctl >/dev/null 2>&1; then
     run_color mako
-fi
-if command -v wal-telegram >/dev/null 2>&1 || pacman -Q wal-telegram-git >/dev/null 2>&1; then
-    run_color telegram
 fi
 
 echo "run-scripts: concluído"

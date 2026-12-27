@@ -3,12 +3,14 @@
 # This script records the screen (and audio) and manages the whole lifecycle.
 #
 # Two engines are available:
-#   wl-screenrec  (default) - 3 audio modes: Only Sound, Micro and Sound, No Sound
-#   gpu-screen-recorder (--gpu) - hardware encoder, used for games/CPU-heavy apps
+#   gpu-screen-recorder (default) - hardware encoder; áudio via GPU_OPTS (-a ...)
+#   wl-screenrec (--wl-screenrec) - 3 audio modes: Only Sound, Micro and Sound, No Sound
 #
-# Without arguments it toggles: starts recording, or stops the active one.
+# Without arguments it toggles: starts recording (gpu-screen-recorder), or stops
+# the active one.
 # Options:
-#   --gpu            Start with gpu-screen-recorder instead of wl-screenrec
+#   --gpu            Start with gpu-screen-recorder (padrão, mantido por compatibilidade)
+#   --wl-screenrec   Use wl-screenrec instead (3 modos de áudio)
 #   -h, --help       Show this help message
 
 # Load configurations
@@ -16,18 +18,19 @@
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     cat <<'EOF'
-Usage: record.sh [--gpu]
+Usage: record.sh [--gpu|--wl-screenrec]
 Record the screen with audio, or stop the recording that is running.
 
 Options:
-    --gpu            Use gpu-screen-recorder (hardware encoder) instead of wl-screenrec
+    --gpu            Use gpu-screen-recorder (hardware encoder, default)
+    --wl-screenrec   Use wl-screenrec instead (3 audio modes)
     -h, --help       Show this help message
 EOF
     exit 0
 fi
 
 # Defaults
-SCREENREC_SAVE_DIR=${SCREENREC_SAVE_DIR:-"$HOME/Vídeos"}
+SCREENREC_SAVE_DIR=${SCREENREC_SAVE_DIR:-"$(xdg-user-dir VIDEOS)"}
 REC_COMMAND=${REC_COMMAND:-"wl-screenrec"}
 REC_OPTS=${REC_OPTS:-"--max-fps 60"}
 
@@ -47,16 +50,16 @@ debug_log() {
 }
 
 # Dependency checks (o motor gpu não precisa de pactl/wl-screenrec)
-if [[ "${1:-}" == "--gpu" ]]; then
-    command -v gpu-screen-recorder &> /dev/null || {
-        notify-send -u critical "Recording System" "gpu-screen-recorder não encontrado!" -i dialog-error
-        exit 1
-    }
-else
+if [[ "${1:-}" == "--wl-screenrec" ]]; then
     if ! command -v "$REC_COMMAND" &> /dev/null || ! command -v pactl &> /dev/null; then
         notify-send -u critical "Recording System" "Dependências ausentes ($REC_COMMAND ou pactl)!" -i dialog-error
         exit 1
     fi
+else
+    command -v gpu-screen-recorder &> /dev/null || {
+        notify-send -u critical "Recording System" "gpu-screen-recorder não encontrado!" -i dialog-error
+        exit 1
+    }
 fi
 
 mkdir -p "$SCREENREC_SAVE_DIR"
@@ -194,14 +197,14 @@ pick_output() {
     (( ${#outs[@]} > 1 )) || return 0
 
     local out
-    out=$(printf '%s\n' "${outs[@]}" | fuzzel --dmenu -p "Selecionar Monitor:")
+    out=$(printf '%s\n' "${outs[@]}" | fuzzel -d --no-sort --match-mode=exact -p "Selecionar Monitor:" || true)
     if [ -z "$out" ]; then exit 0; fi
     REC_OPTS="$REC_OPTS -o $out"
 }
 
 start_recording() {
     options="󰑊 Somente Som\n󰍬 Microfone e Som\n󰔊 Sem Som"
-    chosen=$(echo -e "$options" | fuzzel --dmenu -p "Selecionar Modo:")
+    chosen=$(echo -e "$options" | fuzzel -d --no-sort --match-mode=exact -p "Selecionar Modo:" || true)
     if [ -z "$chosen" ]; then exit 0; fi
 
     pick_output
@@ -222,12 +225,14 @@ start_recording() {
         *"Somente Som"|*"Only Sound")
             lock_pipewire_rate
             start_keepalive_silence "$REAL_SINK"
+            # REC_COMMAND/REC_OPTS são listas de argumentos por design (env)
+            # shellcheck disable=SC2086
             $REC_COMMAND $REC_OPTS --audio --audio-device "${REAL_SINK}.monitor" -f "$FILEPATH" &
             MSG="Recording: System Audio"
             ;;
         *"Microfone e Som"|*"Micro and Sound")
             # Filter for physical mics only
-            AUDIO_DEVICE=$(pactl list short sources | awk '{print $2}' | grep -viE '\.monitor$' | fuzzel --dmenu -p "Selecionar Microfone/Fonte:")
+            AUDIO_DEVICE=$(pactl list short sources | awk '{print $2}' | grep -viE '\.monitor$' | fuzzel -d --no-sort --match-mode=exact -p "Selecionar Microfone/Fonte:" || true)
             if [ -z "$AUDIO_DEVICE" ]; then exit 0; fi
 
             lock_pipewire_rate
@@ -239,10 +244,12 @@ start_recording() {
                 exit 1
             fi
 
+            # shellcheck disable=SC2086
             $REC_COMMAND $REC_OPTS --audio --audio-device "${COMBINED_SINK_NAME}.monitor" -f "$FILEPATH" &
             MSG="Recording: Mic + System Audio"
             ;;
         *"Sem Som"|*"No Sound")
+            # shellcheck disable=SC2086
             $REC_COMMAND $REC_OPTS -f "$FILEPATH" &
             MSG="Gravando: Sem Som"
             ;;
@@ -269,73 +276,63 @@ start_recording() {
 }
 
 # ============================================================
-# gpu-screen-recorder (codegen alternative, JOGO/CPU com encoder HW)
-# Mesclado do antigo ~/.config/scripts/screen_recorder.sh.
+# gpu-screen-recorder (padrão)
 # Usa os mesmos /tmp/recording_pid e /tmp/recording_time, então o
 # módulo custom/recorder da waybar funciona igual para os dois motores.
 # ============================================================
 GPU_RECORD_DIR=${GPU_RECORD_DIR:-"$SCREENREC_SAVE_DIR/Recordings"}
-GPU_TEMP_FILE="/tmp/screen_recorder_last.txt"
-GPU_OPTS=${GPU_OPTS:-"-w screen -f 60 -q ultra -a default_output"}
-GPU_SEND_VIA_LOCALSEND=${GPU_SEND_VIA_LOCALSEND:-true}
+# -w portal: funciona no wlroots/mango via xdg-desktop-portal-wlr (sem precisar
+# de cap_sys_admin no gsr-kms-server, exigido pelo modo -w screen/KMS).
+# -fallback-cpu-encoding yes: fallback automático se VAAPI não estiver disponível.
+# O seletor de fonte do portal está restrito a monitores em
+# ~/.config/xdg-desktop-portal-wlr/config: gravar uma janela gera um vídeo
+# maior que a janela, com ela centralizada e bordas pretas ao redor.
+GPU_OPTS=${GPU_OPTS:-"-w portal -restore-portal-session yes -f 60 -q ultra -a default_output -fallback-cpu-encoding yes"}
 
 # comm do kernel tem só 15 caracteres (-f daria falsos positivos)
 gpu_recording_active() { pgrep -x gpu-screen-reco >/dev/null; }
 
 gpu_stop_recording() {
-    local filename duration
+    # Se a gravação for parada com o seletor do portal aberto, mata o fuzzel
+    # órfão para não deixar a camada overlay travada.
+    pkill -f 'fuzzel.*Monitor para gravar:' 2>/dev/null
     pkill -x gpu-screen-reco
     sleep 0.5
     notify-send "Recording" "Gravação salva em $GPU_RECORD_DIR" -t 3000
-
-    if $GPU_SEND_VIA_LOCALSEND && command -v zenity >/dev/null 2>&1 && command -v localsend >/dev/null 2>&1; then
-        if zenity --question --title="Enviar para celular?" \
-                  --text="Deseja enviar a gravação para o celular via LocalSend?\n\nO arquivo continua salvo em:\n$GPU_RECORD_DIR" \
-                  --ok-label="Enviar" --cancel-label="Não enviar" --width=400; then
-            filename=$(cat "$GPU_TEMP_FILE" 2>/dev/null)
-            if [[ -n "$filename" && -f "$GPU_RECORD_DIR/$filename" ]]; then
-                if localsend send "$GPU_RECORD_DIR/$filename"; then
-                    notify-send "Recording" "Enviado: $filename"
-                else
-                    notify-send "Recording" "Falha ao enviar; salvo em $GPU_RECORD_DIR/$filename"
-                fi
-            else
-                notify-send "Recording" "Arquivo não encontrado"
-            fi
-        else
-            notify-send "Recording" "Mantido localmente em $GPU_RECORD_DIR"
-        fi
-    else
-        notify-send "Recording" "Mantido localmente em $GPU_RECORD_DIR"
-    fi
-
-    rm -f "$GPU_TEMP_FILE"
 }
 
 gpu_start_recording() {
     local filename
     mkdir -p "$GPU_RECORD_DIR"
     filename="Screen_recording_$(date +"%d%m%Y_%H%M%S").mkv"
-    echo "$filename" > "$GPU_TEMP_FILE"
-    notify-send "Recording" "Iniciada —.super+shift+F11 para parar" -t 2000
+    notify-send "Recording" "Iniciada — SUPER+SHIFT+G para parar" -t 2000
 
     # shellcheck disable=SC2086
-    gpu-screen-recorder $GPU_OPTS -o "$GPU_RECORD_DIR/$filename" &
-    local gsr_pid=$!
+    setsid -f gpu-screen-recorder $GPU_OPTS -o "$GPU_RECORD_DIR/$filename" </dev/null >>/tmp/gpu-screen-recorder.log 2>&1
+    sleep 0.2
+    local gsr_pid
+    gsr_pid=$(pgrep -xn gpu-screen-reco 2>/dev/null || true)
+    if [ -z "$gsr_pid" ]; then
+        notify-send -u critical "Recording" "Falha ao iniciar gpu-screen-recorder (veja /tmp/gpu-screen-recorder.log)" -i dialog-error
+        rm -f "$PID_FILE" "$TIME_FILE"
+        return 1
+    fi
 
     echo "$gsr_pid" > "$PID_FILE"
     setsid -f bash -c '
-        pid="$1"; s=0
-        while kill -0 "$pid" 2>/dev/null; do
+        while pgrep -x gpu-screen-reco >/dev/null 2>&1; do
+            s=$(($(cat /tmp/recording_seconds 2>/dev/null || echo 0) + 1))
+            echo "$s" > /tmp/recording_seconds
             printf "%02d:%02d" $((s / 60)) $((s % 60)) > /tmp/recording_time
-            sleep 1; s=$((s + 1))
+            sleep 1
         done
-        rm -f /tmp/recording_pid /tmp/recording_time
-    ' _ "$gsr_pid" >/dev/null 2>&1
+        rm -f /tmp/recording_pid /tmp/recording_time /tmp/recording_seconds
+    ' >/dev/null 2>&1
 
-    # Fica no foreground até a gravação terminar (ícone da waybar sai junto)
-    while kill -0 "$gsr_pid" 2>/dev/null; do sleep 1; done
-    rm -f "$PID_FILE" "$TIME_FILE"
+    # Fica no foreground até a gravação terminar (ícone da waybar sai junto).
+    # Se este script morrer (ex: reload da Waybar), a gravação continua.
+    while pgrep -x gpu-screen-reco >/dev/null 2>&1; do sleep 1; done
+    rm -f "$PID_FILE" "$TIME_FILE" /tmp/recording_seconds
 }
 
 # ============================================================
@@ -351,8 +348,8 @@ fi
 
 if [ -f "$PID_FILE" ]; then
     stop_recording
-elif [[ "${1:-}" == "--gpu" ]]; then
-    gpu_start_recording
-else
+elif [[ "${1:-}" == "--wl-screenrec" ]]; then
     start_recording
+else
+    gpu_start_recording
 fi

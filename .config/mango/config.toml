@@ -89,7 +89,9 @@ axis_bind_apply_timeout = 100
 focus_on_activate = 1
 idle_inhibit_ignore_visible = 0
 idle_inhibit_when_fullscreen = 1
-sloppy_focus = 1
+# sloppy_focus=0 impede que o ponteiro roube o foco do teclado da camada
+# overlay do launcher (fuzzel).
+sloppy_focus = 0
 warp_cursor = 1
 focus_cross_monitor = 1
 focus_direction_only_zone_overlap = 1
@@ -137,19 +139,17 @@ border_px = 4
 exec_once = [
     "/usr/lib/polkit-kde-authentication-agent-1",
     "~/.config/scripts/ssh-agent.sh",
+    "~/.config/scripts/audio-start.sh",
     "~/.config/scripts/brightness.sh init",
     "waybar",
     "mako",
-    "wl-clip-persist --clipboard regular",
-    "wl-paste --type text --watch cliphist store",
-    "wl-paste --type image --watch cliphist store",
+    "~/.config/scripts/idle_start.sh",
+    "~/.config/scripts/cliphist-start.sh",
     "/usr/bin/xdg-user-dirs-update",
     "~/.config/scripts/random-wallpaper.sh --restore",
     "/usr/lib/xdg-desktop-portal-wlr",
     "~/.config/scripts/wlsunset.sh",
-    "~/.config/scripts/idle_start.sh",
 ]
-# ~/.config/scripts/wifi-best-autostart.sh — removido: causava desconexões/reconexões no Wi-Fi
 
 # Sub-configs
 source = [

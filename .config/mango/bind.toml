@@ -6,8 +6,7 @@
 # reload
 "SUPER+r" = "reload_config"
 
-# launcher, terminal e arquivos
-"SUPER+space" = "spawn,fuzzel"
+# launcher, terminal e arquivos (launcher fica em [bind.default.release])
 "SUPER+Return" = "spawn,kitty"
 "SUPER+e" = "spawn,thunar"
 
@@ -19,7 +18,6 @@
 "SUPER+w" = "spawn,kitty --app-id btop -e btop"
 "SUPER+n" = "spawn,kitty --app-id nmtui -e nmtui"
 "SUPER+s" = "spawn,kitty --app-id tty-clock -e tty-clock -s -c -D"
-"SUPER+u" = "spawn,sh -c 'choice=$(fuzzel -d -i -p \"Emoji> \" --width 45 -l 20 < ~/.config/mango/emoji-list.txt) && [ -n \"$choice\" ] && emoji=$(printf %s \"$choice\" | cut -f1) && printf %s \"$emoji\" | wl-copy -n && wtype -s 1 \"$emoji\"'"
 "SUPER+a" = "spawn,~/.config/mango/scripts/mango-keys.sh"
 "SUPER+l" = "spawn,~/.config/scripts/lock.sh"
 "SUPER+p" = "spawn,~/.config/scripts/refresh-waybar.sh"
@@ -31,18 +29,18 @@
 "SUPER+x" = "spawn,~/.config/scripts/android_mirror.sh"
 "SUPER+c" = "spawn,~/.config/scripts/color_picker.sh -hex"
 "SUPER+v" = "spawn,~/.config/scripts/clipboard_toggle.sh"
+"SUPER+SHIFT+o" = "spawn,~/.config/scripts/osk.sh"
 
 # screenshots (grim + slurp + satty + tesseract)
-"none+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh all"
-"ALT+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh monitor"
-"CTRL+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh region"
-"SHIFT+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh annotate"
-"CTRL+SHIFT+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh window"
-"SUPER+PRINT" = "spawn,~/.config/scripts/take-screenshot.sh ocr"
+"none+PRINT" = "spawn,~/.config/scripts/screenshot.sh all"
+"ALT+PRINT" = "spawn,~/.config/scripts/screenshot.sh monitor"
+"CTRL+PRINT" = "spawn,~/.config/scripts/screenshot.sh region"
+"SHIFT+PRINT" = "spawn,~/.config/scripts/screenshot.sh annotate"
+"CTRL+SHIFT+PRINT" = "spawn,~/.config/scripts/screenshot.sh window"
+"SUPER+PRINT" = "spawn,~/.config/scripts/screenshot.sh ocr"
 
 # sair / fechar
 "SUPER+q" = "killclient,"
-"SUPER+m" = "spawn,~/.config/scripts/exit.sh"
 "SUPER+SHIFT+q" = "quit"
 
 # foco
@@ -145,6 +143,13 @@
 "none+XF86AudioNext" = "spawn,playerctl next"
 "none+XF86AudioPrev" = "spawn,playerctl previous"
 "none+XF86AudioPlay" = "spawn,playerctl play-pause"
+
+# Launcher / emoji / menu de saída (fuzzel, keyboard-focus=exclusive).
+# Binds no release liberam o grab do SUPER antes do launcher focar a camada overlay.
+[bind.default.release]
+"SUPER+space" = "spawn,fuzzel"
+"SUPER+u" = "spawn,sh -c 'choice=$(fuzzel -d -i -p \"Emoji> \" --width 45 -l 20 < ~/.config/mango/emoji-list.txt) && [ -n \"$choice\" ] && emoji=$(printf %s \"$choice\" | cut -f1) && printf %s \"$emoji\" | wl-copy -n && wtype -s 1 \"$emoji\"'"
+"SUPER+m" = "spawn,~/.config/scripts/exit.sh"
 
 [mousebind.default]
 

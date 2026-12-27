@@ -2,9 +2,9 @@
 # lock.sh — wrapper de bloqueio adaptado de srgvg/dotfiles (bin/swayidle.sh + bin/swaylock-image.sh)
 # - debounce: ignora rajadas de sinal de lock (ex.: fonte desconhecida disparando ~25 sinais/s)
 # - não empilha swaylock se já estiver rodando
-# - liga o DND do SwayNC durante o bloqueio, mas só enquanto a tela estiver de
+# - liga o DND do mako durante o bloqueio, mas só enquanto a tela estiver de
 #   fato travada (ver AUTO_DND_FILE e o bloco pós-swaylock)
-# - usa a config em ~/.config/swaylock/config (screenshot+blur+pywal); fallback p/ fundo preto
+# - usa a config em ~/.config/swaylock/config (cores do pywal); fallback p/ fundo preto
 
 set -u
 
@@ -38,15 +38,16 @@ fi
 
 date +%s >"$DEBOUNCE_FILE"
 
-# pausa notificações durante o bloqueio (best-effort) via mako.
-# Se o DND já estava ligado, foi o usuário (SUPER,k ou manual): não marca como
-# automático, para o destrave não desligar o que é dele. Só liga (e marca)
-# quando estava desligado antes.
-if command -v makoctl >/dev/null 2>&1 && makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then
+# pausa notificações durante o bloqueio (best-effort, via mako).
+#
+# Se o DND já estava ligado, foi o usuário (SUPER,k ou o modo manual): não
+# marca como automático, para o destrave não desligar o que é dele. Só liga
+# (e marca) quando estava desligado antes.
+if makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then
     rm -f "$AUTO_DND_FILE"
 else
     : >"$AUTO_DND_FILE"
-    makoctl mode -a do-not-disturb >/dev/null 2>&1 || :
+    makoctl mode -s do-not-disturb >/dev/null 2>&1 || :
 fi
 
 # Trava de fato. `swaylock -f` é --daemonize: o comando volta assim que a tela

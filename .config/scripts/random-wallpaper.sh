@@ -1,5 +1,10 @@
 #!/bin/bash
 # ~/.config/scripts/random-wallpaper.sh
+#
+# Uso:
+#   random-wallpaper.sh            # sorteia e aplica um novo wallpaper (SUPER+H)
+#   random-wallpaper.sh --restore  # mantém o wallpaper anterior (autostart/login)
+#   random-wallpaper.sh --help
 
 set -euo pipefail
 
@@ -15,23 +20,23 @@ HISTORY_SIZE=10
 # FUNÇÕES
 # ============================================
 
-# Detecta resolução da tela
+# Detecta resolução da tela do monitor em foco.
+# 1) mmsg (IPC do mangowm) — fonte canônica; 2) wlr-randr — qualquer wlroots.
 detect_resolution() {
     local res=""
 
-    if command -v hyprctl &>/dev/null && command -v jq &>/dev/null; then
-        local hypr_output=$(hyprctl monitors -j 2>/dev/null 2>&1)
-        if [[ -n "$hypr_output" ]] && echo "$hypr_output" | jq -e . >/dev/null 2>&1; then
-            res=$(echo "$hypr_output" | jq -r '.[] | select(.focused == true) | "\(.width)x\(.height)"' 2>/dev/null | head -1)
+    if command -v mmsg &>/dev/null && command -v jq &>/dev/null; then
+        local mango_output
+        mango_output=$(mmsg get all-monitors 2>/dev/null) || mango_output=""
+        if [[ -n "$mango_output" ]] && echo "$mango_output" | jq -e . >/dev/null 2>&1; then
+            res=$(echo "$mango_output" |
+                jq -r '(.monitors | map(select(.active)) | .[0]) // .monitors[0] | "\(.width)x\(.height)"' 2>/dev/null |
+                head -1)
         fi
     fi
 
     if [[ -z "$res" ]] && command -v wlr-randr &>/dev/null; then
         res=$(wlr-randr 2>/dev/null | grep -oP 'current mode: \K\d+x\d+' | head -1)
-    fi
-
-    if [[ -z "$res" ]] && command -v xrandr &>/dev/null; then
-        res=$(xrandr --current 2>/dev/null | grep '*' | head -1 | awk '{print $1}')
     fi
 
     echo "${res:-1920x1080}"
@@ -52,6 +57,34 @@ get_current_wallpaper() {
     else
         echo ""
     fi
+}
+
+# Último wallpaper aplicado: histórico primeiro, depois a cópia em cache.
+find_last_wallpaper() {
+    local wallpaper
+
+    wallpaper="$(get_current_wallpaper)"
+    if [[ -n "$wallpaper" && -f "$wallpaper" ]]; then
+        printf '%s\n' "$wallpaper"
+        return 0
+    fi
+
+    if [[ -f "$CURRENT_WALLPAPER" ]]; then
+        printf '%s\n' "$CURRENT_WALLPAPER"
+        return 0
+    fi
+
+    return 1
+}
+
+usage() {
+    cat <<EOF
+Uso: $(basename "$0") [--restore]
+
+  (sem argumento)  sorteia e aplica um novo wallpaper
+  --restore        reaplica o último wallpaper sem sortear (autostart)
+  -h, --help       mostra esta ajuda
+EOF
 }
 
 # Lista todos os wallpapers disponíveis
@@ -215,14 +248,63 @@ apply_wallpaper() {
     return 1
 }
 
+# Reaplica o último wallpaper sem sortear nem alterar histórico/ciclo.
+restore_wallpaper() {
+    local wallpaper
+
+    wallpaper="$(find_last_wallpaper)" || return 1
+
+    echo "♻️  Mantendo wallpaper: $(basename "$wallpaper")" >&2
+
+    if ! apply_wallpaper "$wallpaper"; then
+        return 1
+    fi
+
+    if [[ "$wallpaper" != "$CURRENT_WALLPAPER" ]]; then
+        cp "$wallpaper" "$CURRENT_WALLPAPER" 2>/dev/null || true
+    fi
+
+    # Regenera a paleta e os temas (inclusive o do Telegram) a partir do
+    # wallpaper que foi mantido.
+    if ! "$HOME/.config/scripts/run-scripts.sh" "$wallpaper"; then
+        echo "random-wallpaper: aviso: run-scripts.sh falhou" >&2
+    fi
+
+    return 0
+}
+
 # ============================================
 # MAIN
 # ============================================
 
 main() {
-    echo "🚀 Iniciando troca de wallpaper..." >&2
+    local mode="random"
+
+    case "${1:-}" in
+        "") ;;
+        --restore) mode="restore" ;;
+        -h | --help)
+            usage
+            return 0
+            ;;
+        *)
+            echo "random-wallpaper: opção desconhecida: $1" >&2
+            usage >&2
+            return 1
+            ;;
+    esac
 
     ensure_directories
+
+    if [[ "$mode" == "restore" ]]; then
+        if restore_wallpaper; then
+            echo "✨ Concluído!" >&2
+            return 0
+        fi
+        echo "ℹ️  Nenhum wallpaper anterior disponível; sorteando um novo." >&2
+    fi
+
+    echo "🚀 Iniciando troca de wallpaper..." >&2
 
     SELECTED=$(select_wallpaper)
 
@@ -244,6 +326,8 @@ main() {
     cp "$SELECTED" "$CURRENT_WALLPAPER" 2>/dev/null || true
 
     # Gera a paleta e atualiza as cores de todos os apps (uma única fonte).
+    # O run-scripts.sh também regenera o tema do Telegram
+    # (colors/telegram-colors.sh -> colors/wal-telegram).
     "$HOME/.config/scripts/run-scripts.sh" "$SELECTED"
     echo "✨ Concluído!" >&2
 }

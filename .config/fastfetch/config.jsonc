@@ -4,8 +4,8 @@
         "separator": "  "
     },
     "logo": {
-        "type": "file",
-        "source": "~/.config/fastfetch/ascii.txt",
+        "type": "builtin",
+        "source": "arch",
         "padding": {
             "top": 0,
             "left": 1,
@@ -16,15 +16,20 @@
         "title",
         "separator",
         "os",
+        "host",
         "kernel",
         "uptime",
+        "packages",
         "shell",
+        "display",
         "wm",
         "terminal",
         "cpu",
+        "gpu",
         "memory",
+        "swap",
         "disk",
-        "packages",
+        "localip",
         "break",
         "colors"
     ]
