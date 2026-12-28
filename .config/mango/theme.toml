@@ -3,14 +3,14 @@
 
 [global]
 
-shadows_color = 0x0b090fff
-root_color = 0x0b090fff
-border_color = 0xdca3dfff
-drop_color = 0xdca3df55
-split_color = 0xdca3dfff
-focus_color = 0xAB48B4ff
-maximized_screen_color = 0xdca3dfff
-urgent_color = 0x7A3284ff
-scratchpad_color = 0xAB48B4ff
-global_color = 0xAB48B4ff
-overlay_color = 0xdca3dfff
+shadows_color = 0x050B16ff
+root_color = 0x050B16ff
+border_color = 0xb4c5d9ff
+drop_color = 0xb4c5d955
+split_color = 0xb4c5d9ff
+focus_color = 0x5B7799ff
+maximized_screen_color = 0xb4c5d9ff
+urgent_color = 0x465873ff
+scratchpad_color = 0x5B7799ff
+global_color = 0x5B7799ff
+overlay_color = 0xb4c5d9ff

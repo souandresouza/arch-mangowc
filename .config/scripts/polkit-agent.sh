@@ -15,6 +15,7 @@ AGENTS=(
     /usr/lib/polkit-gnome-authentication-agent-1
     /usr/lib/polkit-mate-authentication-agent-1
     /usr/lib/xfce-polkit/xfce-polkit
+    /usr/libexec/polkit-gnome-authentication-agent-1
 )
 
 for agent in "${AGENTS[@]}"; do

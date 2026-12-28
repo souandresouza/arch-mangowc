@@ -41,10 +41,10 @@ if [[ -n ${sel_option:-} ]]; then
                 fi
                 ;;
             "Reiniciar")
-                loginctl reboot
+                systemctl reboot
                 ;;
             "Desligar")
-                loginctl poweroff
+                systemctl poweroff
                 ;;
         esac
     fi

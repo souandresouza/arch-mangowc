@@ -1,0 +1,8 @@
+lavat-git
+localsend
+python-pywal
+swaylock-effects
+tty-clock
+waybar-git
+yay
+yay-debug

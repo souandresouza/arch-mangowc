@@ -10,12 +10,13 @@ TIMESTAMP=$(date +%d%m%Y_%H%M%S)
 DIR="$BASE_DIR/$DATE"
 
 # Modelos do tesseract baixados fora do gerenciador de pacotes ficam aqui; se
-# os pacotes tesseract-data-por/eng estiverem instalados, o script prefere
+# os pacotes tesseract-ocr-por/eng estiverem instalados, o script prefere
 # /usr/share/tessdata.
 TESSDATA_USER="$HOME/.local/share/tesseract/tessdata"
 
-# No Arch o binário e o pacote são `tesseract` (tesseract + tesseract-data-*).
-TESSERACT_BIN="$(command -v tesseract || command -v tesseract-ocr || true)"
+# No Void o binário do Tesseract é `tesseract-ocr` (o pacote `tesseract` é um
+# jogo). Prefere o nome do Void e cai para `tesseract` em outras distros.
+TESSERACT_BIN="$(command -v tesseract-ocr || command -v tesseract || true)"
 
 # ========= DETECT COMPOSITOR =========
 detect_compositor() {
