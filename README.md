@@ -26,10 +26,27 @@ Backup da minha configuração do **Arch Linux** com o compositor **MangoWC / Ma
 
 ## Uso
 
-Copie os diretórios desejados para `~/.config/`:
+### 1) Instalar pacotes (pacman + AUR)
+
+Em um Arch mínimo, com rede e `sudo` configurados:
 
 ```bash
-rsync -av .config/ ~/.config/
+git clone git@github.com:souandresouza/arch-mangowc.git ~/arch-mangowc
+cd ~/arch-mangowc
+./install-packages.sh          # ou --noconfirm
 ```
 
-> Revise antes de aplicar: `mango/monitor.toml`, `mango/theme.toml` e os arquivos `colors-*` são gerados/específicos desta máquina. Para regenerar a paleta do wallpaper atual: `~/.config/scripts/run-scripts.sh`.
+O script lê `lista_pacman.txt` e `lista_aur.txt`, faz `pacman -Syu`, instala os pacotes oficiais e depois os do AUR (usa `yay`/`paru`; se nenhum existir, faz bootstrap do `yay`).
+
+### 2) Copiar a config para `~/.config`
+
+```bash
+./install-config.sh            # cria backup do que já existir em ~/.config
+# exemplos:
+./install-config.sh --only mango waybar scripts fuzzel kitty
+./install-config.sh --no-backup
+```
+
+O script cria os diretórios necessários (`cava`, `fastfetch`, `fuzzel`, `kitty`, `mako`, `mango`, `scripts`, etc.) e copia o conteúdo de `.config/`.
+
+> Revise antes de aplicar: `mango/monitor.toml` e `mango/theme.toml`/arquivos `colors-*` são gerados/específicos desta máquina. Para regenerar a paleta do wallpaper atual: `~/.config/scripts/run-scripts.sh`.
