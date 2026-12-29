@@ -34,23 +34,22 @@ draw() {
 
   # Conta pacotes instalados (pacman)
   if command -v pacman &> /dev/null; then
-      OFICIAIS=$(pacman -Q | wc -l)
+      PACMAN_NATIVOS=$(pacman -Qnq 2>/dev/null | wc -l)
+      PACMAN_AUR=$(pacman -Qmq 2>/dev/null | wc -l)
   else
-      OFICIAIS=0
+      PACMAN_NATIVOS=0
+      PACMAN_AUR=0
   fi
 
   # Conta Flatpaks
   if command -v flatpak &> /dev/null; then
-      FLATPAK=$(flatpak list --columns=application | grep -vc "Application ID")
+      FLATPAK=$(flatpak list --columns=application 2>/dev/null | grep -vc "Application ID")
   else
       FLATPAK=0
   fi
 
   # Conta AppImages
   APPIMAGE=$(find ~ -type f -iname "*.appimage" 2>/dev/null | wc -l)
-
-  # Soma total de todas as fontes
-  TOTAL=$((OFICIAIS + FLATPAK + APPIMAGE))
 
   printf "TIME          %-35s\n" "$time"
   printf "BATTERY       %-35s\n" "${bat}% (${bat_status})"
@@ -62,7 +61,8 @@ draw() {
   printf "CPU TEMP      %-35s\n" "${temp}°C"
   printf "UPTIME        %-35s\n" "$uptime"
   printf "NOW PLAYING   %-35s\n" "$song"
-  printf "PKGS (pacman) %-35s\n" "$OFICIAIS"
+  printf "PKGS (pacman) %-35s\n" "$PACMAN_NATIVOS"
+  printf "PKGS (AUR)    %-35s\n" "$PACMAN_AUR"
   printf "FLATPAK       %-35s\n" "$FLATPAK"
   printf "AppImage      %-35s\n" "$APPIMAGE"
 }
