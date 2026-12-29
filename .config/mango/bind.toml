@@ -29,6 +29,7 @@
 "SUPER+x" = "spawn,~/.config/scripts/android_mirror.sh"
 "SUPER+c" = "spawn,~/.config/scripts/color_picker.sh -hex"
 "SUPER+v" = "spawn,~/.config/scripts/clipboard_toggle.sh"
+"SUPER+z" = "spawn,~/.config/scripts/dashboard_toggle.sh"
 "SUPER+SHIFT+o" = "spawn,~/.config/scripts/osk.sh"
 
 # screenshots (grim + slurp + satty + tesseract)
